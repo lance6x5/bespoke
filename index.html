@@ -1,0 +1,219 @@
+<!doctype html>
+<!-- Bespoke · © 2026 Silverlight DevTech. All rights reserved. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#14181F">
+  <!-- Nothing at runtime leaves this device: no third-party origins at all. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="author" content="Silverlight DevTech">
+  <meta name="copyright" content="© 2026 Silverlight DevTech. All rights reserved.">
+  <meta name="description" content="Resize photos and signatures to the exact upload rules of online forms, privately on this device.">
+  <title>Bespoke: photos and signatures that fit the form</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="src/ui/styles.css">
+  <script type="module" src="src/app/main.js"></script>
+</head>
+<body>
+
+<!-- Shown only if src/app/main.js never runs, e.g. when index.html is opened
+     straight from the folder (file://), where browsers block module scripts. -->
+<div class="boot-error" id="boot-error" role="alert">
+  <p><strong>The app didn't load.</strong></p>
+  <p>It has to be opened through its local server, not by opening index.html from the folder.
+    Double-click <code>start.cmd</code> in the project folder, or run <code>node scripts/serve.mjs --open</code>
+    and open <code>http://localhost:5182/</code>.</p>
+</div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="6" y="9" width="36" height="30" class="mark-frame"/>
+      <path d="M6 15h-3M6 33h-3M42 15h3M42 33h3M12 9v-3M36 9v-3M12 39v3M36 39v3" class="mark-ticks"/>
+      <path d="M13 29c4-9 7-9 8-4s4 5 6-1 5-4 8 1" class="mark-ink"/>
+    </svg>
+    <div>
+      <h1>Bespoke</h1>
+      <p class="lede">Photos and signatures tailored to fit each form exactly. Everything stays on this device; nothing is uploaded.</p>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+<div class="col">
+
+  <!-- 1. Image -->
+  <section class="panel" aria-labelledby="h-image">
+    <h2 id="h-image"><span class="step mono">1</span> Image</h2>
+    <div class="drop" id="drop">
+      <p class="drop-hint">Drop an image here, or</p>
+      <div class="actions row">
+        <label class="btn primary">
+          Choose images
+          <input type="file" id="file-input" accept="image/*" multiple class="visually-hidden">
+        </label>
+        <label class="btn">
+          Take a photo
+          <input type="file" id="camera-input" accept="image/*" capture="environment" class="visually-hidden">
+        </label>
+      </div>
+      <p class="status" id="image-status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 2. Target -->
+  <section class="panel" aria-labelledby="h-target">
+    <h2 id="h-target"><span class="step mono">2</span> Target</h2>
+
+    <div class="field">
+      <label for="preset">Form rules</label>
+      <select id="preset"></select>
+    </div>
+    <div class="preset-info" id="preset-info" hidden>
+      <p id="preset-summary"></p>
+      <p class="small">Source: <a id="preset-source" rel="noreferrer noopener" target="_blank"></a>.
+        <span id="preset-rule"></span> Last checked <span id="preset-verified" class="mono"></span>.</p>
+      <ul class="small ruled" id="preset-notes"></ul>
+    </div>
+    <p class="note-rules small" id="rules-note"></p>
+
+    <fieldset class="segmented">
+      <legend>Kind</legend>
+      <label><input type="radio" name="mode" value="photo" checked> Photo</label>
+      <label><input type="radio" name="mode" value="signature"> Signature</label>
+    </fieldset>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="width">Width</label>
+        <input id="width" type="number" inputmode="decimal" min="0.01" step="any" required>
+      </div>
+      <div class="field">
+        <label for="height">Height</label>
+        <input id="height" type="number" inputmode="decimal" min="0.01" step="any" required>
+      </div>
+      <div class="field">
+        <label for="unit">Unit</label>
+        <select id="unit">
+          <option value="px">pixels</option>
+          <option value="cm">cm</option>
+          <option value="mm">mm</option>
+          <option value="in">inches</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="dpi">DPI <span class="small">(written into the file)</span></label>
+        <input id="dpi" type="number" inputmode="numeric" min="1" max="65535" step="1" required>
+      </div>
+      <div class="field">
+        <label for="min-kb">Minimum KB <span class="small">(blank: none)</span></label>
+        <input id="min-kb" type="number" inputmode="decimal" min="0" step="any">
+      </div>
+      <div class="field">
+        <label for="max-kb">Maximum KB <span class="small">(blank: none)</span></label>
+        <input id="max-kb" type="number" inputmode="decimal" min="0.1" step="any">
+      </div>
+      <div class="field">
+        <label for="format">Format</label>
+        <select id="format">
+          <option value="jpeg">JPEG (.jpg)</option>
+          <option value="png">PNG (.png)</option>
+        </select>
+      </div>
+    </div>
+    <p class="small mono" id="px-readout" aria-live="polite"></p>
+    <label class="toggle"><input type="checkbox" id="allow-shrink"> <span id="allow-shrink-label">If needed, make it up to 10% smaller to stay under the maximum</span></label>
+    <p class="error" id="target-error" role="alert" hidden></p>
+
+    <div id="signature-options" hidden>
+      <h3>Signature</h3>
+      <label class="toggle"><input type="checkbox" id="sig-clean" checked> Clean up: dark ink on pure white</label>
+      <label class="toggle"><input type="checkbox" id="sig-auto" checked> Set the ink threshold automatically</label>
+      <div class="field">
+        <label for="sig-threshold">Ink threshold <span class="mono" id="sig-threshold-value"></span></label>
+        <input id="sig-threshold" type="range" min="60" max="250" step="1" value="180" disabled>
+      </div>
+      <label class="toggle"><input type="checkbox" id="sig-trim" checked> Trim to the ink</label>
+      <div class="field">
+        <label for="sig-pad">Margin around the ink <span class="mono" id="sig-pad-value"></span></label>
+        <input id="sig-pad" type="range" min="0" max="40" step="1" value="8">
+      </div>
+    </div>
+  </section>
+
+</div>
+<div class="col">
+
+  <!-- 3. Crop -->
+  <section class="panel" aria-labelledby="h-crop" id="crop-panel" hidden>
+    <h2 id="h-crop"><span class="step mono">3</span> Crop</h2>
+    <p class="hint" id="crop-help">Drag the image to move it under the frame; scroll or pinch to zoom. With the frame focused: arrow keys move, + and − zoom, 0 resets. Hold Shift for bigger steps.</p>
+    <div class="stage" id="stage" tabindex="0" role="application" aria-roledescription="crop frame" aria-label="Crop frame" aria-describedby="crop-help crop-readout">
+      <canvas id="stage-canvas"></canvas>
+    </div>
+    <div class="crop-tools">
+      <button type="button" class="btn" id="zoom-out" aria-label="Zoom out">−</button>
+      <label class="zoom-field"><span class="visually-hidden">Zoom</span>
+        <input type="range" id="zoom" min="1" max="10" step="0.01" value="1" aria-label="Zoom">
+      </label>
+      <button type="button" class="btn" id="zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" class="btn quiet" id="crop-reset">Reset</button>
+    </div>
+    <p class="small mono" id="crop-readout" aria-live="polite"></p>
+    <p class="warn" id="upscale-warning" role="status" hidden></p>
+    <div class="actions">
+      <button type="button" class="btn primary" id="make">Make the file</button>
+    </div>
+  </section>
+
+  <!-- 4. Result -->
+  <section class="panel" aria-labelledby="h-result" id="result-panel" hidden>
+    <h2 id="h-result"><span class="step mono">4</span> Result</h2>
+    <div class="result-row">
+      <figure class="proof">
+        <img id="result-img" alt="The finished file">
+        <figcaption class="small">Shown at up to 240 px wide</figcaption>
+      </figure>
+      <div class="report">
+        <p id="result-status" role="status"></p>
+        <dl class="metrics mono" id="result-metrics"></dl>
+        <div id="result-problem" hidden></div>
+        <div class="actions row">
+          <a class="btn primary" id="download" download>Download</a>
+          <button type="button" class="btn" id="share" hidden>Share</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Batch -->
+  <section class="panel" aria-labelledby="h-batch" id="batch-panel" hidden>
+    <h2 id="h-batch">Batch</h2>
+    <p class="hint" id="batch-intro"></p>
+    <div class="actions row">
+      <button type="button" class="btn primary" id="batch-make">Make all files</button>
+      <button type="button" class="btn" id="batch-download" disabled>Download all</button>
+      <button type="button" class="btn quiet" id="batch-clear">Clear</button>
+    </div>
+    <ul class="ruled batch-list" id="batch-list"></ul>
+  </section>
+</div>
+</main>
+
+<footer class="footer">
+  <p>Private by design: images are opened in this browser's memory and never leave the device. Only your last custom settings are remembered, never images.</p>
+  <div class="silverlight">
+    <div class="silverlight-mark" aria-hidden="true">
+      <span class="ag-tile"><span class="ag-number">47</span><span class="ag-symbol">Ag</span></span>
+      <span class="ag-word"><span class="ag-word-name">Silverlight</span><span class="ag-word-sub">DevTech</span></span>
+    </div>
+    <p>Bespoke <span class="mono" id="version"></span> · © 2026 Silverlight DevTech. All rights reserved.</p>
+  </div>
+</footer>
+
+</body>
+</html>

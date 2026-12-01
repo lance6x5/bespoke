@@ -1,0 +1,6 @@
+# Bespoke · © 2026 Silverlight DevTech. All rights reserved.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
