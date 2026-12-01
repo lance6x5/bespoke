@@ -1,6 +1,6 @@
 {
   "name": "bespoke",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Resize photos and signatures to the exact upload rules of online forms, privately on the device.",
   "type": "module",
