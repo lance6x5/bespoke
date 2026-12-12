@@ -51,7 +51,7 @@ test("the service worker precaches exactly the app's files", () => {
   const sw = read("sw.js");
   const block = /** @type {string} */ (sw.split("// PRECACHE-START")[1]?.split("// PRECACHE-END")[0]);
   const listed = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]).filter((p) => p !== "./");
-  const expected = ["index.html", "manifest.webmanifest", "icons/icon.svg", ...walk("src")].sort();
+  const expected = ["index.html", "manifest.webmanifest", "icons/icon.svg", ...walk("src"), ...walk("fonts")].sort();
   assert.deepEqual([...listed].sort(), expected);
 });
 

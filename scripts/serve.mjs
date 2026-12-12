@@ -26,6 +26,7 @@ const MIME = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".md": "text/plain; charset=utf-8",
+  ".woff2": "font/woff2",
 };
 
 /**

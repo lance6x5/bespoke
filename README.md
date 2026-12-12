@@ -4,7 +4,7 @@ Photos and signatures tailored to fit each form exactly.
 
 Online forms for exams, jobs, visas and government services ask for things like "photo 200×230 px, 20–50 KB, JPG" or "signature 140×60 px, 10–20 KB". Bespoke resizes, crops and compresses an image to exactly those rules, privately, in the browser. Images are never uploaded: they're opened in memory and nothing is sent anywhere.
 
-© 2026 Silverlight DevTech. All rights reserved. See [LICENSE](LICENSE).
+© 2026 Silverlight DevTech. All rights reserved. See [LICENSE](LICENSE). The bundled typefaces are under the SIL Open Font License; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Use it
 
@@ -69,6 +69,7 @@ src/core/             pure logic: units, crop math, size-window search,
                       signature cleanup, JFIF and PNG DPI, settings
 src/image/            decoding (EXIF orientation) and canvas rendering
 src/ui/               crop stage and styles
+fonts/                Cormorant Garamond and Karla (WOFF2, SIL OFL; see THIRD-PARTY-NOTICES.md)
 scripts/              local servers, type check, browser test runner
 tests/unit/           node --test
 tests/browser/        in-page tests and injected flows

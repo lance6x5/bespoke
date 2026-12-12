@@ -10,7 +10,23 @@ import { clampCrop, cropRect, initialCrop, panByFraction, panByScreen, zoomBy } 
 /** @typedef {import("../core/crop.js").CropState} CropState */
 /** @typedef {import("../image/render.js").Source} Source */
 
-const MARGIN = 20;
+// Room around the frame for the tape-measure rulers.
+const MARGIN = 34;
+const TAPE = 16;
+const TAPE_GAP = 4;
+
+/** Colors come from the page's theme (CSS custom properties on the stage). */
+const COLOR_TOKENS = {
+  bg: "--stage-bg",
+  grid: "--stage-grid",
+  shade: "--stage-shade",
+  frame: "--stage-frame",
+  frameHalo: "--stage-frame-halo",
+  tape: "--tape",
+  tapeEdge: "--tape-edge",
+  tapeInk: "--tape-ink",
+  font: "--font-ui",
+};
 
 export class CropStage {
   /**
@@ -29,6 +45,10 @@ export class CropStage {
     /** @type {Map<number, { x: number, y: number }>} */
     this.pointers = new Map();
     this.frame = { x: 0, y: 0, width: 1, height: 1 };
+    /** The target in pixels, for the ruler labels; null hides the numbers. @type {{ width: number, height: number } | null} */
+    this._measure = null;
+    /** @type {Record<keyof typeof COLOR_TOKENS, string> | null} */
+    this.colors = null;
 
     el.addEventListener("pointerdown", (e) => this.#down(e));
     el.addEventListener("pointermove", (e) => this.#move(e));
@@ -37,6 +57,29 @@ export class CropStage {
     el.addEventListener("wheel", (e) => this.#wheel(e), { passive: false });
     el.addEventListener("keydown", (e) => this.#key(e));
     new ResizeObserver(() => this.draw()).observe(el);
+  }
+
+  /** @param {{ width: number, height: number } | null} m */
+  set measure(m) {
+    const same = m && this._measure ? m.width === this._measure.width && m.height === this._measure.height : m === this._measure;
+    this._measure = m;
+    if (!same) this.draw();
+  }
+  get measure() {
+    return this._measure;
+  }
+
+  /** Re-read the theme's colors and repaint (after a theme or font change). */
+  restyle() {
+    this.colors = null;
+    this.draw();
+  }
+
+  #readColors() {
+    const css = getComputedStyle(this.el);
+    const out = /** @type {Record<keyof typeof COLOR_TOKENS, string>} */ ({});
+    for (const [k, prop] of Object.entries(COLOR_TOKENS)) out[/** @type {keyof typeof COLOR_TOKENS} */ (k)] = css.getPropertyValue(prop).trim();
+    return out;
   }
 
   /** @param {Source} image @param {number} aspect @param {boolean} keep  keep zoom and center if possible */
@@ -84,8 +127,21 @@ export class CropStage {
     }
     const ctx = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d"));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#D9DCD6";
+    const col = (this.colors ??= this.#readColors());
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.fillStyle = col.bg;
     ctx.fillRect(0, 0, cw, ch);
+    // A cutting mat: a faint grid every 24 px, a stronger line every 120.
+    for (const [step, alpha] of [[24, 0.5], [120, 1]]) {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = col.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = step; x < cw; x += step) { ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, ch); }
+      for (let y = step; y < ch; y += step) { ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(cw, Math.round(y) + 0.5); }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
     if (!this.image || !this.state) return;
 
     const aspect = this.state.aspect;
@@ -100,31 +156,88 @@ export class CropStage {
     const scale = f.width / r.width;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(this.image, f.x - r.x * scale, f.y - r.y * scale, this.image.width * scale, this.image.height * scale);
+    const img = { x: f.x - r.x * scale, y: f.y - r.y * scale, width: this.image.width * scale, height: this.image.height * scale };
+    ctx.drawImage(this.image, img.x, img.y, img.width, img.height);
 
-    // Shade outside the frame, then the frame itself with ruler ticks.
-    ctx.fillStyle = "rgb(20 24 31 / 0.62)";
+    // Shade the image outside the frame (the mat stays as it is), then the
+    // frame itself.
+    ctx.fillStyle = col.shade;
     ctx.beginPath();
-    ctx.rect(0, 0, cw, ch);
+    ctx.rect(img.x, img.y, img.width, img.height);
     ctx.rect(f.x, f.y, f.width, f.height);
     ctx.fill("evenodd");
-    ctx.strokeStyle = "#14181F";
+    ctx.strokeStyle = col.frameHalo;
     ctx.lineWidth = 3;
     ctx.strokeRect(f.x - 1, f.y - 1, f.width + 2, f.height + 2);
-    ctx.strokeStyle = "#FFFFFF";
+    ctx.strokeStyle = col.frame;
     ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
     ctx.strokeRect(f.x - 1, f.y - 1, f.width + 2, f.height + 2);
+    ctx.setLineDash([]);
+    this.#tapes(ctx, f, col);
+  }
+
+  /**
+   * Tape-measure rulers along the frame's top and left edges, numbered in the
+   * target's pixels when the target is known.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {{ x: number, y: number, width: number, height: number }} f
+   * @param {Record<keyof typeof COLOR_TOKENS, string>} col
+   */
+  #tapes(ctx, f, col) {
+    const m = this._measure;
+    const top = { x: f.x, y: f.y - TAPE_GAP - TAPE, w: f.width, h: TAPE };
+    const left = { x: f.x - TAPE_GAP - TAPE, y: f.y, w: TAPE, h: f.height };
+    for (const r of [top, left]) {
+      ctx.fillStyle = col.tape;
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = col.tapeEdge;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+    }
+    // Ticks: twentieths, tenths longer, halves and ends longest. They hang
+    // from the edge that touches the frame, the way a tape is laid on cloth.
+    ctx.strokeStyle = col.tapeInk;
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let i = 1; i < 10; i++) {
-      const x = f.x + (f.width * i) / 10;
-      const y = f.y + (f.height * i) / 10;
-      const len = i === 5 ? 9 : 5;
-      ctx.moveTo(x, f.y - 2); ctx.lineTo(x, f.y - 2 - len);
-      ctx.moveTo(x, f.y + f.height + 2); ctx.lineTo(x, f.y + f.height + 2 + len);
-      ctx.moveTo(f.x - 2, y); ctx.lineTo(f.x - 2 - len, y);
-      ctx.moveTo(f.x + f.width + 2, y); ctx.lineTo(f.x + f.width + 2 + len, y);
+    for (let i = 0; i <= 20; i++) {
+      const len = i % 10 === 0 ? TAPE * 0.75 : i % 2 === 0 ? TAPE * 0.5 : TAPE * 0.28;
+      const x = Math.round(f.x + (f.width * i) / 20) + 0.5;
+      const y = Math.round(f.y + (f.height * i) / 20) + 0.5;
+      ctx.moveTo(Math.min(x, f.x + f.width - 0.5), f.y - TAPE_GAP);
+      ctx.lineTo(Math.min(x, f.x + f.width - 0.5), f.y - TAPE_GAP - len);
+      ctx.moveTo(f.x - TAPE_GAP, Math.min(y, f.y + f.height - 0.5));
+      ctx.lineTo(f.x - TAPE_GAP - len, Math.min(y, f.y + f.height - 0.5));
     }
     ctx.stroke();
+    if (!m) return;
+    // Numbers at the tenths there is room for, and the full size at the end.
+    ctx.fillStyle = col.tapeInk;
+    ctx.font = `600 10px ${col.font || "sans-serif"}`;
+    ctx.textBaseline = "top";
+    const label = (/** @type {number} */ total, /** @type {number} */ length, /** @type {(text: string, at: number, end: boolean) => void} */ put) => {
+      const endText = `${total} px`;
+      const room = length - ctx.measureText(endText).width - 10;
+      const every = [1, 2, 5].find((k) => (length / 10) * k >= 44) ?? 10;
+      for (let i = every; i < 10; i += every) {
+        const at = (length * i) / 10;
+        const text = String(Math.round((total * i) / 10));
+        if (at + 2 + ctx.measureText(text).width < room) put(text, at, false);
+      }
+      put(endText, length, true);
+    };
+    ctx.save();
+    label(m.width, f.width, (text, at, end) => {
+      ctx.textAlign = end ? "right" : "left";
+      ctx.fillText(text, f.x + at + (end ? -3 : 2), top.y + 2);
+    });
+    ctx.translate(left.x + 2, f.y);
+    ctx.rotate(-Math.PI / 2);
+    label(m.height, f.height, (text, at, end) => {
+      ctx.textAlign = end ? "left" : "right";
+      ctx.fillText(text, -at + (end ? 3 : -2), 0);
+    });
+    ctx.restore();
   }
 
   /** @param {PointerEvent} e */

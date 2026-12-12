@@ -31,7 +31,7 @@
 
   check("no sideways scrolling at 390 px", document.documentElement.scrollWidth <= window.innerWidth + 1, `${document.documentElement.scrollWidth} > ${window.innerWidth}`);
 
-  // WCAG AA contrast of the design tokens on paper and white.
+  // WCAG AA contrast of the design tokens, in whichever theme is showing.
   const lum = (hex) => {
     const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -42,10 +42,19 @@
   };
   const css = getComputedStyle(document.documentElement);
   const token = (n) => css.getPropertyValue(n).trim();
-  const pairs = [["--ink", "--paper"], ["--graphite", "--paper"], ["--register", "--paper"], ["--hold", "--paper"], ["--stop", "--paper"], ["--graphite", "--white"]];
+  const pairs = [
+    ["--ink", "--paper"], ["--ink", "--paper-2"], ["--ink", "--field-bg"],
+    ["--ink-soft", "--paper"], ["--ink-soft", "--paper-2"], ["--ink-soft", "--field-bg"],
+    ["--thread", "--paper"], ["--thread", "--paper-2"], ["--thread", "--field-bg"],
+    ["--ticket-ink", "--ticket-bg"], ["--ticket-soft", "--ticket-bg"],
+    ["--label-ink", "--label-bg"], ["--btn-ink", "--btn-bg"], ["--seg-on-ink", "--seg-on-bg"],
+  ];
   const low = pairs.map(([f, b]) => [f, b, ratio(token(f), token(b))]).filter(([, , r]) => r < 4.5);
   check("text colors meet WCAG AA (4.5:1)", low.length === 0, low.map(([f, b, r]) => `${f} on ${b}: ${r.toFixed(2)}`).join(", "));
-  check("white on the primary button meets AA", ratio("#FFFFFF", token("--register")) >= 4.5);
+  check("text on the primary button meets AA", ratio(token("--tape-ink"), token("--tape")) >= 4.5);
+  const ui = [["--focus", "--paper"], ["--focus", "--paper-2"], ["--field-border", "--field-bg"], ["--btn-edge", "--paper-2"]];
+  const lowUi = ui.map(([f, b]) => [f, b, ratio(token(f), token(b))]).filter(([, , r]) => r < 3);
+  check("focus ring and control edges meet 3:1", lowUi.length === 0, lowUi.map(([f, b, r]) => `${f} on ${b}: ${r.toFixed(2)}`).join(", "));
 
   // Focus is visible.
   const btn = document.getElementById("make");

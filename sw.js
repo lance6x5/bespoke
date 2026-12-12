@@ -10,7 +10,7 @@
 /* eslint-env serviceworker */
 
 // Bump when the app's files change.
-const VERSION = "0.1.2";
+const VERSION = "0.2.0";
 const CACHE = `bespoke-${VERSION}`;
 
 // PRECACHE-START (tests/unit/meta.test.js checks this matches the files on disk)
@@ -19,6 +19,11 @@ const PRECACHE = [
   "index.html",
   "manifest.webmanifest",
   "icons/icon.svg",
+  "fonts/cormorant-garamond-latin-400-italic.woff2",
+  "fonts/cormorant-garamond-latin-400-normal.woff2",
+  "fonts/cormorant-garamond-latin-600-normal.woff2",
+  "fonts/karla-latin-400-normal.woff2",
+  "fonts/karla-latin-600-normal.woff2",
   "src/app/main.js",
   "src/app/version.js",
   "src/config/presets.js",

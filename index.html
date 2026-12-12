@@ -4,8 +4,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#14181F">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#E8DCBE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1A2130" media="(prefers-color-scheme: dark)">
   <!-- Nothing at runtime leaves this device: no third-party origins at all. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
@@ -15,10 +16,29 @@
   <title>Bespoke: photos and signatures that fit the form</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/karla-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="src/ui/styles.css">
   <script type="module" src="src/app/main.js"></script>
 </head>
 <body>
+
+<!-- The cloth under everything: spot-and-cross pattern paper in the light
+     theme, pinstriped suiting in the dark. Decoration only. -->
+<svg class="cloth" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="spot-cross" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M8 12h8M12 8v8M32 36h8M36 32v8" class="cloth-cross"/>
+      <circle cx="36" cy="12" r="1.3" class="cloth-spot"/>
+      <circle cx="12" cy="36" r="1.3" class="cloth-spot"/>
+    </pattern>
+    <pattern id="pinstripe" width="22" height="6" patternUnits="userSpaceOnUse">
+      <path d="M11 0v6" class="cloth-stripe"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" class="cloth-paper"/>
+  <rect width="100%" height="100%" class="cloth-suiting"/>
+</svg>
 
 <!-- Shown only if src/app/main.js never runs, e.g. when index.html is opened
      straight from the folder (file://), where browsers block module scripts. -->
@@ -31,15 +51,25 @@
 
 <header class="masthead">
   <div class="masthead-inner">
-    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
-      <rect x="6" y="9" width="36" height="30" class="mark-frame"/>
-      <path d="M6 15h-3M6 33h-3M42 15h3M42 33h3M12 9v-3M36 9v-3M12 39v3M36 39v3" class="mark-ticks"/>
-      <path d="M13 29c4-9 7-9 8-4s4 5 6-1 5-4 8 1" class="mark-ink"/>
+    <svg class="mark" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+      <rect x="9" y="12" width="38" height="32" class="mark-frame"/>
+      <path d="M9 7h38" class="mark-tape"/>
+      <path d="M13 5v4M21 5v4M29 5v4M37 5v4M45 5v4M9 16h-4M9 24h-4M9 32h-4M9 40h-4" class="mark-ticks"/>
+      <path d="M15 35c4-10 8-10 9-5s4 6 7-1 6-4 10 1" class="mark-ink"/>
     </svg>
-    <div>
+    <div class="masthead-words">
       <h1>Bespoke</h1>
+      <p class="tagline">Made to measure, for every form.</p>
       <p class="lede">Photos and signatures tailored to fit each form exactly. Everything stays on this device; nothing is uploaded.</p>
     </div>
+    <p class="fitting-note" aria-hidden="true">
+      <span class="fitting-note-k">Private fitting</span>
+      <span class="fitting-note-v">by appointment with your own browser</span>
+    </p>
+  </div>
+  <div class="tape" aria-hidden="true">
+    <span class="tape-tip"></span>
+    <span class="tape-numbers" id="tape-numbers"></span>
   </div>
 </header>
 
@@ -47,16 +77,20 @@
 <div class="col">
 
   <!-- 1. Image -->
-  <section class="panel" aria-labelledby="h-image">
-    <h2 id="h-image"><span class="step mono">1</span> Image</h2>
+  <section class="panel piece" aria-labelledby="h-image">
+    <p class="piece-tag" aria-hidden="true">Piece 1 · cut 1</p>
+    <h2 id="h-image"><span class="step">1</span> Image <span class="aside">bring the cloth</span></h2>
     <div class="drop" id="drop">
+      <svg class="drop-art" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8.2 8.4 20 18M8.2 15.6 20 6"/></svg>
       <p class="drop-hint">Drop an image here, or</p>
       <div class="actions row">
         <label class="btn primary">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-9 8"/></svg>
           Choose images
           <input type="file" id="file-input" accept="image/*" multiple class="visually-hidden">
         </label>
         <label class="btn">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
           Take a photo
           <input type="file" id="camera-input" accept="image/*" capture="environment" class="visually-hidden">
         </label>
@@ -66,8 +100,9 @@
   </section>
 
   <!-- 2. Target -->
-  <section class="panel" aria-labelledby="h-target">
-    <h2 id="h-target"><span class="step mono">2</span> Target</h2>
+  <section class="panel piece" aria-labelledby="h-target">
+    <p class="piece-tag" aria-hidden="true">Piece 2 · cut 1</p>
+    <h2 id="h-target"><span class="step">2</span> Target <span class="aside">take the measurements</span></h2>
 
     <div class="field">
       <label for="preset">Form rules</label>
@@ -76,7 +111,7 @@
     <div class="preset-info" id="preset-info" hidden>
       <p id="preset-summary"></p>
       <p class="small">Source: <a id="preset-source" rel="noreferrer noopener" target="_blank"></a>.
-        <span id="preset-rule"></span> Last checked <span id="preset-verified" class="mono"></span>.</p>
+        <span id="preset-rule"></span> Last checked <span id="preset-verified" class="num"></span>.</p>
       <ul class="small ruled" id="preset-notes"></ul>
     </div>
     <p class="note-rules small" id="rules-note"></p>
@@ -125,7 +160,23 @@
         </select>
       </div>
     </div>
-    <p class="small mono" id="px-readout" aria-live="polite"></p>
+
+    <!-- The measurement ticket: the target at a glance. The big numbers are a
+         visual copy of the sentence underneath, which is what screen readers hear. -->
+    <div class="ticket">
+      <span class="ticket-eyelet" aria-hidden="true"></span>
+      <div class="ticket-body">
+        <p class="ticket-head" aria-hidden="true"><span>Measurement ticket</span><span class="ticket-no">No. <span id="ticket-no"></span></span></p>
+        <dl class="ticket-rows" aria-hidden="true">
+          <div><dt>Width</dt><dd><b id="ticket-w">–</b> px</dd></div>
+          <div><dt>Height</dt><dd><b id="ticket-h">–</b> px</dd></div>
+          <div><dt>Weight</dt><dd><b id="ticket-kb">–</b> <span id="ticket-kb-unit">KB</span></dd></div>
+          <div><dt>Cloth</dt><dd><b id="ticket-format">–</b> <span id="ticket-dpi"></span></dd></div>
+        </dl>
+        <p class="ticket-fine" id="px-readout" aria-live="polite"></p>
+      </div>
+    </div>
+
     <label class="toggle"><input type="checkbox" id="allow-shrink"> <span id="allow-shrink-label">If needed, make it up to 10% smaller to stay under the maximum</span></label>
     <p class="error" id="target-error" role="alert" hidden></p>
 
@@ -134,12 +185,12 @@
       <label class="toggle"><input type="checkbox" id="sig-clean" checked> Clean up: dark ink on pure white</label>
       <label class="toggle"><input type="checkbox" id="sig-auto" checked> Set the ink threshold automatically</label>
       <div class="field">
-        <label for="sig-threshold">Ink threshold <span class="mono" id="sig-threshold-value"></span></label>
+        <label for="sig-threshold">Ink threshold <span class="num" id="sig-threshold-value"></span></label>
         <input id="sig-threshold" type="range" min="60" max="250" step="1" value="180" disabled>
       </div>
       <label class="toggle"><input type="checkbox" id="sig-trim" checked> Trim to the ink</label>
       <div class="field">
-        <label for="sig-pad">Margin around the ink <span class="mono" id="sig-pad-value"></span></label>
+        <label for="sig-pad">Margin around the ink <span class="num" id="sig-pad-value"></span></label>
         <input id="sig-pad" type="range" min="0" max="40" step="1" value="8">
       </div>
     </div>
@@ -149,55 +200,63 @@
 <div class="col">
 
   <!-- 3. Crop -->
-  <section class="panel" aria-labelledby="h-crop" id="crop-panel" hidden>
-    <h2 id="h-crop"><span class="step mono">3</span> Crop</h2>
+  <section class="panel piece" aria-labelledby="h-crop" id="crop-panel" hidden>
+    <p class="piece-tag" aria-hidden="true">Piece 3 · cut 1</p>
+    <h2 id="h-crop"><span class="step">3</span> Crop <span class="aside">mark and cut</span></h2>
     <p class="hint" id="crop-help">Drag the image to move it under the frame; scroll or pinch to zoom. With the frame focused: arrow keys move, + and − zoom, 0 resets. Hold Shift for bigger steps.</p>
     <div class="stage" id="stage" tabindex="0" role="application" aria-roledescription="crop frame" aria-label="Crop frame" aria-describedby="crop-help crop-readout">
       <canvas id="stage-canvas"></canvas>
     </div>
     <div class="crop-tools">
-      <button type="button" class="btn" id="zoom-out" aria-label="Zoom out">−</button>
+      <button type="button" class="btn square" id="zoom-out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6"/></svg></button>
       <label class="zoom-field"><span class="visually-hidden">Zoom</span>
         <input type="range" id="zoom" min="1" max="10" step="0.01" value="1" aria-label="Zoom">
       </label>
-      <button type="button" class="btn" id="zoom-in" aria-label="Zoom in">+</button>
-      <button type="button" class="btn quiet" id="crop-reset">Reset</button>
+      <button type="button" class="btn square" id="zoom-in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"/></svg></button>
+      <button type="button" class="btn quiet" id="crop-reset"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></svg>Reset</button>
     </div>
-    <p class="small mono" id="crop-readout" aria-live="polite"></p>
+    <p class="small num" id="crop-readout" aria-live="polite"></p>
     <p class="warn" id="upscale-warning" role="status" hidden></p>
     <div class="actions">
-      <button type="button" class="btn primary" id="make">Make the file</button>
+      <button type="button" class="btn primary" id="make"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8.2 8.4 20 18M8.2 15.6 20 6"/></svg><span id="make-label">Make the file</span></button>
     </div>
   </section>
 
   <!-- 4. Result -->
-  <section class="panel" aria-labelledby="h-result" id="result-panel" hidden>
-    <h2 id="h-result"><span class="step mono">4</span> Result</h2>
+  <section class="panel piece" aria-labelledby="h-result" id="result-panel" hidden>
+    <p class="piece-tag" aria-hidden="true">Piece 4 · finished</p>
+    <h2 id="h-result"><span class="step">4</span> Result <span class="aside">ready to wear</span></h2>
     <div class="result-row">
       <figure class="proof">
-        <img id="result-img" alt="The finished file">
+        <div class="proof-fit">
+          <span class="proof-corner" aria-hidden="true"></span>
+          <span class="proof-rule proof-rule-w" aria-hidden="true"><span class="proof-rule-label" id="proof-w"></span></span>
+          <span class="proof-rule proof-rule-h" aria-hidden="true"><span class="proof-rule-label" id="proof-h"></span></span>
+          <img id="result-img" alt="The finished file">
+        </div>
         <figcaption class="small">Shown at up to 240 px wide</figcaption>
       </figure>
       <div class="report">
         <p id="result-status" role="status"></p>
-        <dl class="metrics mono" id="result-metrics"></dl>
+        <dl class="metrics" id="result-metrics"></dl>
         <div id="result-problem" hidden></div>
         <div class="actions row">
-          <a class="btn primary" id="download" download>Download</a>
-          <button type="button" class="btn" id="share" hidden>Share</button>
+          <a class="btn primary" id="download" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span id="download-label">Download</span></a>
+          <button type="button" class="btn" id="share" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V4M8 8l4-4 4 4M6 12v8h12v-8"/></svg>Share</button>
         </div>
       </div>
     </div>
   </section>
 
   <!-- Batch -->
-  <section class="panel" aria-labelledby="h-batch" id="batch-panel" hidden>
-    <h2 id="h-batch">Batch</h2>
+  <section class="panel piece" aria-labelledby="h-batch" id="batch-panel" hidden>
+    <p class="piece-tag" aria-hidden="true">The cutting list</p>
+    <h2 id="h-batch">Batch <span class="aside">one pattern, many cloths</span></h2>
     <p class="hint" id="batch-intro"></p>
     <div class="actions row">
-      <button type="button" class="btn primary" id="batch-make">Make all files</button>
-      <button type="button" class="btn" id="batch-download" disabled>Download all</button>
-      <button type="button" class="btn quiet" id="batch-clear">Clear</button>
+      <button type="button" class="btn primary" id="batch-make"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8.2 8.4 20 18M8.2 15.6 20 6"/></svg>Make all files</button>
+      <button type="button" class="btn" id="batch-download" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download all</button>
+      <button type="button" class="btn quiet" id="batch-clear"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>Clear</button>
     </div>
     <ul class="ruled batch-list" id="batch-list"></ul>
   </section>
@@ -211,7 +270,7 @@
       <span class="ag-tile"><span class="ag-number">47</span><span class="ag-symbol">Ag</span></span>
       <span class="ag-word"><span class="ag-word-name">Silverlight</span><span class="ag-word-sub">DevTech</span></span>
     </div>
-    <p>Bespoke <span class="mono" id="version"></span> · © 2026 Silverlight DevTech. All rights reserved.</p>
+    <p>Bespoke <span class="num" id="version"></span> · © 2026 Silverlight DevTech. All rights reserved.</p>
   </div>
 </footer>
 

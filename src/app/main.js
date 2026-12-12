@@ -43,6 +43,12 @@ const el = {
   maxKB: /** @type {HTMLInputElement} */ ($("max-kb")),
   format: /** @type {HTMLSelectElement} */ ($("format")),
   pxReadout: $("px-readout"),
+  ticketW: $("ticket-w"),
+  ticketH: $("ticket-h"),
+  ticketKB: $("ticket-kb"),
+  ticketKBUnit: $("ticket-kb-unit"),
+  ticketFormat: $("ticket-format"),
+  ticketDpi: $("ticket-dpi"),
   allowShrink: /** @type {HTMLInputElement} */ ($("allow-shrink")),
   allowShrinkLabel: $("allow-shrink-label"),
   targetError: $("target-error"),
@@ -64,12 +70,16 @@ const el = {
   cropReadout: $("crop-readout"),
   upscaleWarning: $("upscale-warning"),
   make: /** @type {HTMLButtonElement} */ ($("make")),
+  makeLabel: $("make-label"),
   resultPanel: $("result-panel"),
   resultImg: /** @type {HTMLImageElement} */ ($("result-img")),
   resultStatus: $("result-status"),
   resultMetrics: $("result-metrics"),
   resultProblem: $("result-problem"),
   download: /** @type {HTMLAnchorElement} */ ($("download")),
+  downloadLabel: $("download-label"),
+  proofW: $("proof-w"),
+  proofH: $("proof-h"),
   share: /** @type {HTMLButtonElement} */ ($("share")),
   batchPanel: $("batch-panel"),
   batchIntro: $("batch-intro"),
@@ -80,6 +90,9 @@ const el = {
 };
 
 $("version").textContent = VERSION;
+$("ticket-no").textContent = VERSION;
+// Decoration: number the inches on the masthead's tape measure.
+$("tape-numbers").append(...Array.from({ length: 60 }, (_, i) => Object.assign(document.createElement("span"), { textContent: String(i + 1) })));
 el.rulesNote.textContent = RULES_CHANGE_NOTE;
 
 const CUSTOM = "custom";
@@ -206,9 +219,11 @@ function targetChanged() {
   if (!r.ok) {
     el.targetError.textContent = r.error;
     el.pxReadout.textContent = "";
+    fillTicket(null);
     return;
   }
   const t = r.target;
+  fillTicket(t);
   const kb = kbWindowToBytes(t.minKB, t.maxKB);
   const sizeText = t.minKB == null && t.maxKB == null ? "any file size"
     : t.maxKB == null ? `at least ${t.minKB} KB`
@@ -221,6 +236,25 @@ function targetChanged() {
   if (el.preset.value === CUSTOM) saveSettings(storage(), { ...t, unit: r.unit, minScale: el.allowShrink.checked ? app.shrinkFloor : 1 });
   hideResult();
   applyAspect();
+}
+
+/**
+ * The measurement ticket: the target's numbers, large. A visual copy of the
+ * px readout (which is what screen readers hear).
+ * @param {Target | null} t
+ */
+function fillTicket(t) {
+  const dash = "–";
+  el.ticketW.textContent = t ? String(t.width) : dash;
+  el.ticketH.textContent = t ? String(t.height) : dash;
+  el.ticketKB.textContent = !t ? dash
+    : t.minKB == null && t.maxKB == null ? "any"
+    : t.maxKB == null ? `≥ ${t.minKB}`
+    : t.minKB ? `${t.minKB}–${t.maxKB}` : `≤ ${t.maxKB}`;
+  el.ticketKBUnit.hidden = !t || (t.minKB == null && t.maxKB == null);
+  el.ticketFormat.textContent = t ? (t.format === "jpeg" ? "JPEG" : "PNG") : dash;
+  el.ticketDpi.textContent = t ? `at ${t.dpi} dpi` : "";
+  stage.measure = t ? { width: t.width, height: t.height } : null;
 }
 
 /** @param {number} min @param {number} max */
@@ -445,7 +479,7 @@ el.make.addEventListener("click", async () => {
   if (!r.ok || !app.working || !stage.state) return;
   const t = r.target;
   el.make.disabled = true;
-  el.make.textContent = "Making the file…";
+  el.makeLabel.textContent = "Making the file…";
   try {
     const win = kbWindowToBytes(t.minKB, t.maxKB);
     const res = await makeFile(app.working, cropRect(stage.state), t, win);
@@ -456,7 +490,7 @@ el.make.addEventListener("click", async () => {
     el.resultStatus.textContent = err instanceof Error ? err.message : String(err);
   } finally {
     el.make.disabled = false;
-    el.make.textContent = "Make the file";
+    el.makeLabel.textContent = "Make the file";
   }
 });
 
@@ -473,7 +507,9 @@ function showResult(res, t, win) {
   el.resultImg.alt = `The finished file, ${res.width} by ${res.height} pixels`;
   el.download.href = url;
   el.download.download = name;
-  el.download.textContent = res.ok ? `Download ${name}` : `Download anyway`;
+  el.downloadLabel.textContent = res.ok ? `Download ${name}` : `Download anyway`;
+  el.proofW.textContent = `${res.width} px`;
+  el.proofH.textContent = `${res.height} px`;
 
   const sizeRule = describeWindow(t);
   el.resultStatus.className = res.ok ? (res.scaled ? "warn" : "pass") : "error";
@@ -630,6 +666,11 @@ lastUnit = /** @type {LengthUnit} */ (el.unit.value);
 showPresetInfo();
 updateSigLabels();
 targetChanged();
+
+// The crop stage paints with the theme's colors: repaint when the theme or
+// the fonts change.
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => stage.restyle());
+document.fonts?.ready.then(() => stage.restyle());
 
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !new URLSearchParams(location.search).has("nosw")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
